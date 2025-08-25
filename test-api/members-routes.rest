@@ -1,0 +1,26 @@
+### POST request to add new member
+POST http://localhost:3000/members
+Content-Type: application/json
+
+{
+    "name":"ABC",
+    "lastname":"Deemak",
+    "position":"Software Devloper"
+}
+
+### GET request to read members
+GET http://localhost:3000/members
+
+### DELETE request to delete a member
+DELETE http://localhost:3000/members/1
+
+### PUT request to update a member
+PUT  http://localhost:3000/members/1
+Content-Type: application/json
+
+{
+    "name":"ABC",
+    "lastname":"XYZ",
+    "position":"CFO"
+}
+
