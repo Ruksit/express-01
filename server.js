@@ -1,6 +1,13 @@
 import express from "express";
 import cors from "cors";
+import dotenv from "dotenv";
+
+import apiRoutes from "./api/members.js";
+import { connectMongo } from "./config/mongo.js";
+
 const app = express();
+
+dotenv.config();
 
 const corsOptions = {
   origin: [
@@ -9,76 +16,39 @@ const corsOptions = {
     "http://localhost:5175",
   ],
 };
-app.use(express.json());
 
 app.use(cors(corsOptions));
 
-// Route 1 to hadle GET requests
-app.get("/", (req, res) => {
-  res.send("Hello React, I am your server!");
+app.use(express.json());
+
+app.use("/", apiRoutes);
+
+app.use((req, res, next) => {
+  const error = new Error("Not Found...");
+  error.status = 404;
+  next(error);
 });
 
-let members = [];
-
-// Route 2 to handle POST requests to create a new member
-app.post("/members", (req, res) => {
-  const { name, lastname, position } = req.body;
-
-  const newMember = {
-    id: String(members.length + 1),
-    name: name,
-    lastname: lastname,
-    position: position,
-  };
-
-  members.push(newMember);
-
-  res.status(201).json(newMember);
-});
-
-//Route 3 to handle GET requests to read members
-
-app.get("/members", (req, res) => {
-  res.status(200).json(members);
-});
-
-// Route 4 to handle DELETE requests to delete a member
-app.delete("/members/:id", (req, res) => {
-  const memberId = req.params.id;
-
-  const memberIndex = members.findIndex((member) => member.id === memberId);
-
-  if (memberIndex !== -1) {
-    members.splice(memberIndex, 1);
-
-    res.status(200).send(`Member with ID ${memberId} deleted! `);
-  } else {
-    res.status(404).send("Member not found");
-  }
-});
-
-// Route 5 to handle PUT requests to update a member
-app.put("/members/:id", (req, res) => {
-  const memberId = req.params.id;
-
-  const { name, lastname, position } = req.body;
-
-  const member = members.find((m) => m.id === memberId);
-
-  if (member) {
-    if (name !== undefined) member.name = name;
-    if (lastname !== undefined) member.lastname = lastname;
-    if (position !== undefined) member.position = position;
-
-    res.status(200).json(member);
-  } else {
-    res.status(404).send("Member not found.");
-  }
+// Centralized error handling middleware
+app.use((err, req, res, next) => {
+  console.error(err.stack);
+  res.status(err.status || 500).json({
+    success: false,
+    message: err.message || "Internal Server Error",
+  });
 });
 
 // Set up PORT
-const PORT = 3000;
+const PORT = 3001;
 
-app.listen(PORT, () => {
-  console.log(`Server running on port ${PORT} ✅ 🙌`);
-});
+(async () => {
+  try {
+    await connectMongo();
+    app.listen(PORT, () => {
+      console.log(`Server running on port ${PORT} ✅ 🙌`);
+    });
+  } catch (err) {
+    console.error("❌ Startup error", err);
+    process.exit(1);
+  }
+})();
